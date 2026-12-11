@@ -2,7 +2,10 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- interactive-widget=resizes-content: キーボード表示時に画面を上にずらして
+         入力欄を見せる（既定の resizes-visual）のではなく、表示領域自体を
+         縮める。これでフリック入力時にページ内容が上にずれなくなる -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
     <title>謎解きサイト</title>
@@ -21,13 +24,25 @@
 
       /* 角丸なし（ブラウザ標準の丸みも含めて四角くする） */
       * { box-sizing: border-box; border-radius: 0; }
-      input, button { -webkit-appearance: none; appearance: none; }
-      html, body { margin: 0; }
+      input, button { -webkit-appearance: none; appearance: none; touch-action: manipulation; }
+      html, body {
+        margin: 0;
+        /* 横方向のはみ出しで画面が横にずれないように（clip は sticky を壊さない） */
+        overflow-x: clip;
+        /* 端までスクロールしたときの跳ね返り・親画面へのスクロール伝播で
+           内容がずれないように */
+        overscroll-behavior-y: none;
+      }
       body {
         font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
         background: var(--bg);
         color: var(--ink);
+        /* svh はキーボードやアドレスバーの表示で変わらない高さ。
+           vh 系の変化でレイアウトが再計算されて内容がずれるのを防ぐ */
         min-height: 100vh;
+        min-height: 100svh;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
       }
       .wrap {
         max-width: 640px;
@@ -294,6 +309,24 @@
         form.appendChild(feedback);
 
 
+        /* 入力欄をタップしたとき、ブラウザが入力欄を見せようとして
+           ページ全体を上にスクロールするのを防ぐ。
+           入力欄が画面の上半分（キーボードに隠れない位置）にあるときだけ、
+           既定のフォーカスを止めてスクロールなしでフォーカスする。
+           下半分にあるときは隠れないための最小限のスクロールに任せる */
+        input.addEventListener("pointerdown", function (e) {
+          if (e.pointerType !== "touch") return;
+          if (document.activeElement === input) return;
+          var rect = input.getBoundingClientRect();
+          if (rect.bottom > window.innerHeight * 0.5) return;
+          e.preventDefault();
+          input.focus({ preventScroll: true });
+          try {
+            var len = input.value.length;
+            input.setSelectionRange(len, len);
+          } catch (err) {}
+        });
+
         /* IME変換中でも送信ボタンを押したら判定する。
            変換確定のEnterだけは送信しない。 */
         var composing = false;
@@ -357,7 +390,7 @@
           if (!normalize(value)) {
             feedback.textContent = "答えを入力してください。";
             feedback.className = "feedback ng";
-            input.focus();
+            input.focus({ preventScroll: true });
             return;
           }
           var ok = p.answers.some(function (a) { return normalize(a) === normalize(value); });
@@ -379,8 +412,13 @@
           } else {
             feedback.textContent = "不正解です。";
             feedback.className = "feedback ng";
-            /* 変換中は選択し直して変換を壊さない */
-            if (!composing) input.select();
+            /* 変換中は選択し直して変換を壊さない。
+               select() はブラウザによって画面をスクロールさせるため、
+               スクロールなしのフォーカス＋範囲選択で代用する */
+            if (!composing) {
+              input.focus({ preventScroll: true });
+              try { input.setSelectionRange(0, input.value.length); } catch (err) {}
+            }
           }
         });
 
