@@ -402,7 +402,7 @@
         row.className = "answer-row";
         var input = document.createElement("input");
         input.type = "text";
-        input.placeholder = p.placeholder || "答えを入力";
+        input.placeholder = p.placeholder || "第" + idx + "問の答えを入力";
         input.setAttribute("aria-label", p.start ? "開始の入力欄" : "第" + idx + "問の答え");
         var sendBtn = document.createElement("button");
         sendBtn.className = "btn-send";
