@@ -94,9 +94,6 @@
         display: none;
       }
       .puzzle.solved .solved-tag { display: inline-block; }
-      /* 開始ブロック：見出しなし。「正解」タグだけ解けた後に画像の上へ出す */
-      .start-tag-row { display: none; }
-      .puzzle.solved .start-tag-row { display: block; margin: 0 0 12px; }
       .puzzle img {
         display: block;
         width: 100%;
@@ -372,19 +369,14 @@
         section.className = "puzzle";
         section.id = "puzzle-" + idx;
 
-        var tag = document.createElement("span");
-        tag.className = "solved-tag";
-        tag.textContent = "正解";
-        if (p.start) {
-          /* 開始ブロックには見出しを付けない（タグのみ、解けた後に出る） */
-          var tagRow = document.createElement("div");
-          tagRow.className = "start-tag-row";
-          tagRow.appendChild(tag);
-          section.appendChild(tagRow);
-        } else {
+        /* 開始ブロックには見出しも「正解」タグも付けない */
+        if (!p.start) {
           /* 先頭が開始ブロックなので、問題番号は idx そのまま（第1問 = idx 1） */
           var h = document.createElement("h2");
           h.textContent = "第" + idx + "問";
+          var tag = document.createElement("span");
+          tag.className = "solved-tag";
+          tag.textContent = "正解";
           h.appendChild(tag);
           section.appendChild(h);
         }
